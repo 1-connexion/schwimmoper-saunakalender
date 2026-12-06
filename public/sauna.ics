@@ -3,7 +3,8 @@ VERSION:2.0
 PRODID:-//schwimmoper-saunakalender//Inoffiziell//DE
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
-X-WR-CALNAME:Schwimmoper – angekündigte Schließungen (inoffiziell)
+X-WR-CALNAME:Wuppertaler Bäder (Schwimmoper, Langerfeld) – angekündigt
+ e Schließungen (inoffiziell)
 X-WR-TIMEZONE:Europe/Berlin
 BEGIN:VTIMEZONE
 TZID:Europe/Berlin
@@ -36,12 +37,13 @@ DTEND;TZID=Europe/Berlin:20261123T000000
 DTSTAMP:20261117T174706Z
 UID:2d97da6f5268f90d3820d4a73b91aac9@schwimmoper-saunakalender
 SEQUENCE:0
-DESCRIPTION:Inoffizieller Kalender. Angekündigte Schließung der gesamten
-  Schwimmoper. Keine gesonderte Sauna-Bestätigung. Enddatum einschließlic
- h\; Kalenderende am Folgetag um 00:00 Uhr. Zuletzt bestätigt: 2026-11-17T
- 17:47:06.681287+00:00. Quelle: https://www.wuppertal.de/tourismus-freizeit
- /baeder/schwimmoper.php. Angaben können sich ändern\; bitte vor dem Besu
- ch die Quelle prüfen.
+CATEGORIES:Schwimmoper
+DESCRIPTION:Inoffizieller Kalender. Angekündigte Schließung des gesamten
+  Bads Schwimmoper. Keine gesonderte Sauna-Bestätigung. Enddatum einschlie
+ ßlich\; Kalenderende am Folgetag um 00:00 Uhr. Zuletzt bestätigt: 2026-1
+ 1-17T17:47:06.681287+00:00. Quelle: https://www.wuppertal.de/tourismus-fre
+ izeit/baeder/schwimmoper.php. Angaben können sich ändern\; bitte vor dem
+  Besuch die Quelle prüfen.
 LOCATION:Schwimmoper\, Südstraße 29\, Wuppertal
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT
@@ -54,12 +56,13 @@ DTEND;TZID=Europe/Berlin:20261208T000000
 DTSTAMP:20261117T174706Z
 UID:a18d59e9548fae532fa4833cd621ed61@schwimmoper-saunakalender
 SEQUENCE:0
-DESCRIPTION:Inoffizieller Kalender. Angekündigte Schließung der gesamten
-  Schwimmoper. Keine gesonderte Sauna-Bestätigung. Enddatum einschließlic
- h\; Kalenderende am Folgetag um 00:00 Uhr. Zuletzt bestätigt: 2026-11-17T
- 17:47:06.681287+00:00. Quelle: https://www.wuppertal.de/tourismus-freizeit
- /baeder/schwimmoper.php. Angaben können sich ändern\; bitte vor dem Besu
- ch die Quelle prüfen.
+CATEGORIES:Schwimmoper
+DESCRIPTION:Inoffizieller Kalender. Angekündigte Schließung des gesamten
+  Bads Schwimmoper. Keine gesonderte Sauna-Bestätigung. Enddatum einschlie
+ ßlich\; Kalenderende am Folgetag um 00:00 Uhr. Zuletzt bestätigt: 2026-1
+ 1-17T17:47:06.681287+00:00. Quelle: https://www.wuppertal.de/tourismus-fre
+ izeit/baeder/schwimmoper.php. Angaben können sich ändern\; bitte vor dem
+  Besuch die Quelle prüfen.
 LOCATION:Schwimmoper\, Südstraße 29\, Wuppertal
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT

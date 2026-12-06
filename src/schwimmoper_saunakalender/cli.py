@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from .calendar import render, uid, validate
 from .fetch import Fetcher
-from .parser import SOURCES, extract
+from .parser import BATHS, OVERVIEW, SOURCES, extract
 
 LOG = logging.getLogger(__name__)
 
@@ -36,10 +36,12 @@ def merge(previous, incoming, now):
         updated['confirmed_at'] = now.isoformat()
         updated['sequence'] = (old or {}).get('sequence', 0) + int(bool(old and old['end'] != event['end']))
         merged[key] = updated
-    values = sorted(merged.values(), key=lambda e: e['start'])
-    for left, right in zip(values, values[1:]):
-        if datetime.fromisoformat(left['end']) > datetime.fromisoformat(right['start']):
-            raise ValueError('Überlappende Schließungen; Änderung muss manuell geprüft werden')
+    values = sorted(merged.values(), key=lambda e: (e['start'], e['scope']))
+    for scope in {e['scope'] for e in values}:  # Different baths may close at the same time.
+        same = [e for e in values if e['scope'] == scope]
+        for left, right in zip(same, same[1:]):
+            if datetime.fromisoformat(left['end']) > datetime.fromisoformat(right['start']):
+                raise ValueError('Überlappende Schließungen; Änderung muss manuell geprüft werden')
     return values
 
 def run(root, fetcher=None, now=None):
@@ -54,38 +56,50 @@ def run(root, fetcher=None, now=None):
         LOG.warning('Abruf übersprungen: Mindestintervall von 23 Stunden')
         return 0
     write_json(crawl_path, {'last_attempt': now.isoformat()})
-    warnings, incoming = [], []
+    warnings, incoming, failed_urls = [], [], set()
     fetcher = fetcher or Fetcher()
-    failed = False
     for url in SOURCES:
         try:
             events, notes = extract(fetcher.read(url), url)
             incoming.extend(events)
             warnings.extend(notes)
         except Exception as exc:
-            failed = True
+            failed_urls.add(url)
             warnings.append(f'{url}: {type(exc).__name__}: {exc}')
+    # A bath is updated only if its detail page and the shared overview were read.
+    # A failing bath keeps its last confirmed events and does not block the others.
+    ok_scopes = {b.scope for b in BATHS if b.url not in failed_urls and OVERVIEW not in failed_urls}
+    failed = bool(failed_urls)
     updated = previous
-    if not failed:
+    if ok_scopes:
         try:
-            updated = merge(previous, incoming, now)
-            absent = {uid(e) for e in previous} - {uid(e) for e in incoming}
+            kept = [e for e in previous if e['scope'] not in ok_scopes]
+            refreshed = merge([e for e in previous if e['scope'] in ok_scopes],
+                              [e for e in incoming if e['scope'] in ok_scopes], now)
+            updated = sorted(kept + refreshed, key=lambda e: (e['start'], e['scope']))
+            absent = {uid(e) for e in previous if e['scope'] in ok_scopes} - {uid(e) for e in incoming}
             if absent:
                 warnings.append(f'{len(absent)} ältere Termine nicht mehr im Text: weiterhin aufbewahrt; manuelle Prüfung nötig.')
         except ValueError as exc:
-            failed = True
+            failed, ok_scopes = True, set()
             warnings.append(str(exc))
-    if failed:
+    if not ok_scopes:
         updated = previous
         warnings.append('Aktualisierung verworfen; zuletzt bestätigter Kalender bleibt erhalten.')
+    elif failed:
+        skipped = ', '.join(b.name for b in BATHS if b.scope not in ok_scopes)
+        warnings.append(f'Teilaktualisierung: für {skipped} bleibt der zuletzt bestätigte Stand erhalten.')
+    baths = {b.key: (b.scope in ok_scopes) for b in BATHS}
     data = render(updated)
     # On failure preserve calendar bytes as well as confirmed_at/UIDs.
-    if not failed or not (root / 'public/sauna.ics').exists():
+    if ok_scopes or not (root / 'public/sauna.ics').exists():
         atomic(root / 'public/sauna.ics', data)
-    if not failed:
+    if ok_scopes:
         write_json(state_path, updated)
-    status = {'attempted_at': now.isoformat(), 'update_ok': not failed,
-              'events': len(updated), 'warnings': warnings}
+    status = {'attempted_at': now.isoformat(), 'update_ok': not failed, 'baths_updated': baths,
+              'events': len(updated),
+              'events_by_bath': {b.key: sum(e['scope'] == b.scope for e in updated) for b in BATHS},
+              'warnings': warnings}
     write_json(root / 'public/status.json', status)
     for warning in warnings:
         LOG.warning(warning)

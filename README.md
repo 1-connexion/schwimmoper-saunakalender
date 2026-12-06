@@ -1,6 +1,6 @@
 # schwimmoper-saunakalender
 
-Kostenloser, öffentlich abonnierbarer **inoffizieller** ICS-Kalender für ausdrücklich angekündigte Schließungen der Wuppertaler Schwimmoper. Keine Verbindung zur Stadt Wuppertal. Keine Garantie für Vollständigkeit oder Aktualität.
+Kostenloser, öffentlich abonnierbarer **inoffizieller** ICS-Kalender für ausdrücklich angekündigte Schließungen der Wuppertaler **Schwimmoper** und des **Gartenhallenbads Langerfeld**. Beide Bäder erscheinen im selben Kalender; Titel, Ort und Kategorie jedes Termins nennen das betroffene Bad. Keine Verbindung zur Stadt Wuppertal. Keine Garantie für Vollständigkeit oder Aktualität.
 
 **Kalender:** https://1-connexion.github.io/schwimmoper-saunakalender/sauna.ics  
 **Status und Hinweise:** https://1-connexion.github.io/schwimmoper-saunakalender/
@@ -19,7 +19,8 @@ Die URL ist nach erfolgreicher Einrichtung von GitHub Pages verfügbar und bleib
 Geprüft am 17.11.2026:
 
 - [Schwimmoper](https://www.wuppertal.de/tourismus-freizeit/baeder/schwimmoper.php): HTML `article#SP-Content`, Textabsätze unter den geänderten Öffnungszeiten. Zwei explizite Gesamtbad-Schließungen, Beginn mit Uhrzeit, Ende als einschließlich angegebenes Datum.
-- [Städtische Bäder](https://www.wuppertal.de/tourismus-freizeit/baeder/staedtische_baeder.php): nur der mit der Schwimmoper-Detailseite verknüpfte Teaser wird ausgewertet. Er bestätigt aktuell eine der Schließungen.
+- [Gartenhallenbad Langerfeld](https://www.wuppertal.de/tourismus-freizeit/baeder/gartenhallenbad_langerfeld.php) (ergänzt am 06.12.2026): HTML `article#SP-Content`, Textabsätze; Strukturmerkmal ist das Wort „Sauna“ im Inhaltsbereich. **Der tatsächliche Wortlaut konnte bei der Einrichtung nicht geprüft werden**, weil wuppertal.de automatisierte Abrufe mit einer Bot-Schutzseite (HTTP 403) beantwortete. Akzeptiert wird deshalb nur dieselbe Satzgrammatik wie bei der Schwimmoper mit „Das Gartenhallenbad Langerfeld“, „Das Gartenhallenbad“ oder „Das Hallenbad Langerfeld“ als Satzanfang. Andere Formulierungen erscheinen als Warnung in `public/status.json` und müssen nach Quellenprüfung in den Parser aufgenommen oder manuell in `data/confirmed.json` eingetragen werden (`"scope": "Gartenhallenbad Langerfeld gesamt"`).
+- [Städtische Bäder](https://www.wuppertal.de/tourismus-freizeit/baeder/staedtische_baeder.php): nur die mit der jeweiligen Detailseite verknüpften Teaser werden ausgewertet. Der Schwimmoper-Teaser ist Pflicht; der Langerfeld-Teaser ist optional.
 - [Bäderübersicht](https://www.wuppertal.de/tourismus-freizeit/baeder/index.php): Verzeichnis und Links; kein eigenständiger Terminfeed.
 - [Feiertagsregelung](https://www.wuppertal.de/Feiertagsregelung_2026.pdf): PDF wird **nicht** automatisch ausgewertet. Keine OCR und keine Ableitung von Schließungen aus Öffnungszeitentabellen.
 
@@ -32,9 +33,9 @@ Der Parser akzeptiert ausschließlich das tatsächlich beobachtete Satzmuster mi
 - `requests` mit Zeitlimits, TLS-Prüfung, identifizierbarem User-Agent, 2-MB-Limit und ohne automatische Redirects oder Wiederholungen.
 - `robots.txt` vor jedem Abrufzyklus prüfen; bei Fehler, Sperre, Redirect oder unerwartetem Inhalt abbrechen. Mindestens 3 Sekunden Abstand, längere Crawl-delay/Request-rate beachten. Bei 429 keine Wiederholung; nächster regulärer Tageslauf. Serverregeln mit mehr als 60 Sekunden Abstand benötigen manuelle Anpassung.
 - Mindestens 23 Stunden zwischen Abrufversuchen, auch bei Fehlern, über `data/crawl.json` gespeichert. GitHub Actions läuft täglich um 05:17 UTC; Startzeiten können durch GitHub verzögert werden.
-- Fehlgeschlagene Quellen oder widersprüchliche/überlappende Intervalle verwerfen die gesamte Aktualisierung. Letzte bestätigte Termine und ICS bleiben erhalten. Unbekannte einzelne Absätze erzeugen Warnungen und keine Termine.
+- Schlägt die Detailseite eines Bads fehl, behält nur dieses Bad seinen letzten bestätigten Stand; das andere Bad wird trotzdem aktualisiert (`baths_updated` in `public/status.json`). Fehlt die gemeinsame Übersichtsseite oder gibt es widersprüchliche/überlappende Intervalle desselben Bads, wird die gesamte Aktualisierung verworfen. Schließungen verschiedener Bäder dürfen sich überschneiden. Letzte bestätigte Termine und ICS bleiben erhalten. Unbekannte einzelne Absätze erzeugen Warnungen und keine Termine.
 - Entfernte Meldungen löschen bestätigte Termine **nicht** automatisch. `confirmed_at` zeigt die letzte Bestätigung je Termin. Veraltete oder abgesagte Termine müssen nach Quellenprüfung manuell in `data/confirmed.json` entfernt/korrigiert und der Kalender neu erzeugt werden. Geänderte Startdaten mit Überlappung erfordern ebenfalls manuelle Prüfung; nicht überlappende Verschiebungen können als zusätzlicher Termin erscheinen. Diese Grenze der automatischen Zuordnung ist bewusst sichtbar.
-- Stabile UID aus Geltungsbereich und Startzeit, unabhängig von Abrufzeit und Quelle. Endzeitänderungen behalten die UID und erhöhen SEQUENCE. Bei unveränderten Terminen bleibt SEQUENCE gleich.
+- Stabile UID aus Geltungsbereich (Bad) und Startzeit, unabhängig von Abrufzeit und Quelle. Endzeitänderungen behalten die UID und erhöhen SEQUENCE. Bei unveränderten Terminen bleibt SEQUENCE gleich.
 - `Europe/Berlin`, VTIMEZONE, UTF-8, CRLF, gefaltete Zeilen und exklusives DTEND. Ein einschließlich Sonntag genanntes Ende wird als Montag 00:00 Ortszeit dargestellt; keine erfundene Wiederöffnungsuhrzeit.
 - Warnungen im Workflowprotokoll und in `public/status.json`. Bei Fehlern darf ein alter Kalender weiter veröffentlicht werden; der Status zeigt die fehlgeschlagene Aktualisierung an.
 

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, date
 import hashlib
 from icalendar import Calendar, Event, Timezone
-from .parser import TZ
+from .parser import BY_SCOPE, TZ
 
 def uid(event):
     key = event['scope'] + '|' + event['start']
@@ -9,7 +9,7 @@ def uid(event):
 
 def render(events):
     cal = Calendar()
-    for key, value in [('prodid','-//schwimmoper-saunakalender//Inoffiziell//DE'), ('version','2.0'), ('calscale','GREGORIAN'), ('method','PUBLISH'), ('x-wr-calname','Schwimmoper – angekündigte Schließungen (inoffiziell)'), ('x-wr-timezone','Europe/Berlin')]:
+    for key, value in [('prodid','-//schwimmoper-saunakalender//Inoffiziell//DE'), ('version','2.0'), ('calscale','GREGORIAN'), ('method','PUBLISH'), ('x-wr-calname','Wuppertaler Bäder (Schwimmoper, Langerfeld) – angekündigte Schließungen (inoffiziell)'), ('x-wr-timezone','Europe/Berlin')]:
         cal.add(key, value)
     dates = [datetime.fromisoformat(e[k]).astimezone(TZ) for e in events for k in ('start', 'end')]
     if dates:
@@ -21,13 +21,15 @@ def render(events):
         event.add('sequence', item.get('sequence', 0))
         for field, key in [('dtstart', 'start'), ('dtend', 'end')]:
             event.add(field, datetime.fromisoformat(item[key]).astimezone(TZ))
-        event.add('summary', 'Schwimmoper geschlossen – Gesamtbad')
-        event.add('description', 'Inoffizieller Kalender. Angekündigte Schließung der gesamten Schwimmoper. '
+        bath = BY_SCOPE[item['scope']]
+        event.add('summary', f'{bath.name} geschlossen – Gesamtbad')
+        event.add('description', f'Inoffizieller Kalender. Angekündigte Schließung des gesamten Bads {bath.name}. '
                   'Keine gesonderte Sauna-Bestätigung. Enddatum einschließlich; Kalenderende am Folgetag um 00:00 Uhr. '
                   'Zuletzt bestätigt: ' + item['confirmed_at'] + '. Quelle: ' + item['source'] +
                   '. Angaben können sich ändern; bitte vor dem Besuch die Quelle prüfen.')
         event.add('url', item['source'])
-        event.add('location', 'Schwimmoper, Südstraße 29, Wuppertal')
+        event.add('location', bath.location)
+        event.add('categories', [bath.name])
         event.add('status', 'CONFIRMED')
         event.add('transp', 'TRANSPARENT')
         cal.add_component(event)

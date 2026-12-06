@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import pytest
 from icalendar import Calendar
-from schwimmoper_saunakalender.parser import DETAIL, OVERVIEW, extract, parse_sentence
+from schwimmoper_saunakalender.parser import DETAIL, LANGERFELD, LANGERFELD_URL, OVERVIEW, extract, parse_sentence
 from schwimmoper_saunakalender.calendar import render, uid, validate
 from schwimmoper_saunakalender.cli import merge, run
 from schwimmoper_saunakalender.fetch import Fetcher
@@ -19,8 +19,28 @@ def test_html_scope_and_ambiguity():
     assert events[1]['start'] == '2028-12-01T08:00:00+01:00'
     assert len(warnings) == 2
     overview, warnings = extract((FIX/'overview.html').read_text(), OVERVIEW)
-    assert len(overview) == 1 and not warnings
+    assert len(overview) == 2 and not warnings
     assert overview[0]['start'] == events[0]['start']
+    assert overview[1]['scope'] == 'Gartenhallenbad Langerfeld gesamt'
+
+def test_langerfeld_scope_only():
+    events, warnings = extract((FIX/'langerfeld.html').read_text(), LANGERFELD_URL)
+    # The Schwimmoper sentence on the Langerfeld page must not become a Langerfeld event.
+    assert [(e['start'], e['end'], e['scope']) for e in events] == [
+        ('2028-11-17T15:00:00+01:00', '2028-11-20T00:00:00+01:00', 'Gartenhallenbad Langerfeld gesamt')]
+    assert events[0]['source'] == LANGERFELD_URL
+    assert len(warnings) == 1  # Saunabereich-Wartung ohne Datum: nur Warnung.
+    with pytest.raises(ValueError): parse_sentence(SENTENCE, LANGERFELD)
+    with pytest.raises(ValueError): extract('<article id="SP-Content"><p>Halle</p></article>', LANGERFELD_URL)
+
+def test_baths_may_overlap_each_other():
+    opera = dict(parse_sentence(SENTENCE), source=DETAIL)
+    lf = dict(parse_sentence(SENTENCE.replace('Die Schwimmoper', 'Das Gartenhallenbad Langerfeld'), LANGERFELD), source=LANGERFELD_URL)
+    merged = merge([], [opera, lf], NOW)
+    assert len(merged) == 2 and uid(merged[0]) != uid(merged[1])
+    cal = Calendar.from_ical(render(merged))
+    assert sorted(str(e['SUMMARY']) for e in cal.walk('VEVENT')) == [
+        'Gartenhallenbad Langerfeld geschlossen – Gesamtbad', 'Schwimmoper geschlossen – Gesamtbad']
 
 @pytest.mark.parametrize('text', [
     SENTENCE.replace('16.11.28', '16.11.'),
@@ -74,8 +94,9 @@ class Fake:
     def __init__(self, error=False): self.calls = 0; self.error = error
     def read(self, url):
         self.calls += 1
-        if self.error: raise TimeoutError('Test timeout')
-        return (FIX/('detail.html' if url == DETAIL else 'overview.html')).read_text()
+        if self.error is True: raise TimeoutError('Test timeout')
+        if self.error and url in self.error: raise TimeoutError('Test timeout')
+        return (FIX/{DETAIL: 'detail.html', LANGERFELD_URL: 'langerfeld.html'}.get(url, 'overview.html')).read_text()
 
 def test_last_good_on_network_error_and_interval(tmp_path):
     client = Fake()
@@ -83,10 +104,25 @@ def test_last_good_on_network_error_and_interval(tmp_path):
     paths = [tmp_path/'data/confirmed.json', tmp_path/'public/sauna.ics']
     before = [p.read_bytes() for p in paths]
     assert run(tmp_path, client, NOW+timedelta(hours=1)) == 0
-    assert client.calls == 2
+    assert client.calls == 3  # Schwimmoper, Langerfeld, Übersicht; zweiter Lauf übersprungen
     assert run(tmp_path, Fake(True), NOW+timedelta(days=1)) == 1
     assert [p.read_bytes() for p in paths] == before
     assert not json.loads((tmp_path/'public/status.json').read_text())['update_ok']
+
+def test_failing_bath_does_not_block_other(tmp_path):
+    assert run(tmp_path, Fake(), NOW) == 0
+    state = json.loads((tmp_path/'data/confirmed.json').read_text())
+    assert sorted(e['scope'] for e in state) == ['Gartenhallenbad Langerfeld gesamt', 'Schwimmoper gesamt', 'Schwimmoper gesamt']
+    later = NOW + timedelta(days=1)
+    assert run(tmp_path, Fake({LANGERFELD_URL}), later) == 1
+    after = json.loads((tmp_path/'data/confirmed.json').read_text())
+    assert len(after) == 3
+    for event in after:
+        expected = NOW if event['scope'].startswith('Gartenhallenbad') else later
+        assert event['confirmed_at'] == expected.isoformat()
+    status = json.loads((tmp_path/'public/status.json').read_text())
+    assert status['baths_updated'] == {'schwimmoper': True, 'langerfeld': False}
+    assert status['events_by_bath'] == {'schwimmoper': 2, 'langerfeld': 1}
 
 def test_structure_changed_and_corrupt_state(tmp_path):
     with pytest.raises(ValueError): extract('<p>geschlossen</p>', DETAIL)
