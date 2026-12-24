@@ -1,10 +1,10 @@
 {
-  "attempted_at": "2026-12-23T12:22:19.766005+00:00",
+  "attempted_at": "2026-12-24T12:31:17.928784+00:00",
   "update_ok": false,
   "events": 2,
   "warnings": [
-    "https://www.wuppertal.de/tourismus-freizeit/baeder/schwimmoper.php: ValueError: HTTP 403 für https://www.wuppertal.de/tourismus-freizeit/baeder/schwimmoper.php; keine Wiederholung (auch bei 429).",
-    "https://www.wuppertal.de/tourismus-freizeit/baeder/staedtische_baeder.php: ValueError: HTTP 403 für https://www.wuppertal.de/tourismus-freizeit/baeder/staedtische_baeder.php; keine Wiederholung (auch bei 429).",
+    "https://www.wuppertal.de/tourismus-freizeit/baeder/schwimmoper.php: ValueError: HTTP 403 für https://www.wuppertal.de/robots.txt; keine Wiederholung (auch bei 429).",
+    "https://www.wuppertal.de/tourismus-freizeit/baeder/staedtische_baeder.php: ValueError: HTTP 403 für https://www.wuppertal.de/robots.txt; keine Wiederholung (auch bei 429).",
     "Aktualisierung verworfen; zuletzt bestätigter Kalender bleibt erhalten."
   ]
 }
